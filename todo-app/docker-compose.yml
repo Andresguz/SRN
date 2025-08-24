@@ -1,0 +1,64 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: todo-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend/application:/var/www/html/application
+      - ./backend/system:/var/www/html/system
+      - ./backend/index.php:/var/www/html/index.php
+      - ./backend/test.php:/var/www/html/test.php
+      - ./backend/test2.php:/var/www/html/test2.php
+      - ./frontend:/var/www/html/frontend
+      - ./backend/.htaccess:/var/www/html/.htaccess
+    depends_on:
+      - db
+    networks:
+      - todo-network
+
+  db:
+    image: mysql:8.0
+    container_name: todo-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: todo_db
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_USER: todo_user
+      MYSQL_PASSWORD: secret
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"
+    networks:
+      - todo-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: todo-pma
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_ROOT_USER: root
+      PMA_USER: root
+      PMA_PASSWORD: secret
+      PMA_PORT: 3306
+    ports:
+      - "8081:80"
+    networks:
+      - todo-network
+
+networks:
+  todo-network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
